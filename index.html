@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Своя игра: 2026 → 2027</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;800&family=Yeseva+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 120%,#24245c,#0B0B2B 65%) fixed #0B0B2B;color:#f4f6ff;font:500 17px/1.45 Nunito,sans-serif;text-align:center}
+main{max-width:860px;margin:auto;padding:12px 14px 60px;position:relative}
+h1,h2{font-family:'Yeseva One',serif;font-weight:400;line-height:1.2;margin:14px 0}
+h1{font-size:clamp(30px,7vw,54px);color:#FFD700;text-shadow:0 0 24px #ffd70066}
+button,input{font:800 18px Nunito,sans-serif;border-radius:14px;padding:14px 20px;margin:5px;border:2px solid #ffffff40}
+input{background:#ffffff12;color:#fff;width:min(100%,340px);text-align:center}
+button{background:#2b2b68;color:#fff;cursor:pointer;transition:transform .1s}
+button:active{transform:scale(.95)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus{outline:3px solid #FFD700}
+.ok{background:#14824a}.no{background:#b3263e}.gold{background:#FFD700;color:#1b1540}
+.buzz{display:block;width:230px;height:230px;border-radius:50%;margin:18px auto;font-size:32px;background:radial-gradient(circle at 35% 30%,#ff8a8a,#c4122f 65%);border:6px solid #FFD700;box-shadow:0 0 40px #ff375f88}
+.buzz:not(:disabled){animation:pulse 1s infinite}
+.garland{display:flex;justify-content:space-between;border-top:2px solid #3d6b4f;padding:0 6px}
+.garland i{width:10px;height:15px;border-radius:50%;background:var(--c);box-shadow:0 0 12px 3px var(--c);animation:blink 1.6s infinite alternate}
+.row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:6px}
+.row b{grid-column:1/-1;color:var(--c);text-align:left;margin-top:8px}
+.row button{margin:0;padding:14px 0;color:var(--c);border-color:var(--c)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:14px 0}
+.opts div{background:#ffffff14;border-radius:14px;padding:14px;text-align:left}
+.opts div.right{background:#14824a;animation:pop .4s}
+.banner{background:#FFD70022;border:2px solid #FFD700;border-radius:14px;padding:12px;margin:12px 0;font-weight:800;animation:pop .3s}
+.scores{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0}
+.scores span{background:#ffffff14;border-radius:99px;padding:6px 14px}
+.scores .lit{background:#FFD700;color:#1b1540}
+.code{font:54px 'Yeseva One',serif;letter-spacing:8px}
+.snow{position:fixed;top:-20px;pointer-events:none;opacity:.5;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(30px,105vh)}}
+@keyframes blink{to{opacity:.35}}
+@keyframes pulse{50%{transform:scale(1.06)}}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.snow{display:none}}
+</style>
+</head>
+<body>
+<div class="garland" id="garland"></div>
+<main id="app"><h2>Зажигаем гирлянду… ✨</h2></main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+// ▼▼▼ ВСТАВЬ СЮДА СВОЙ CONFIG ИЗ FIREBASE ▼▼▼
+const firebaseConfig = {
+  apiKey: "AIzaSyB67SFuEWRIU0oADTw1G0M1nv_TFKS_BjM",
+  authDomain: "newyear-5b920.firebaseapp.com",
+  databaseURL: "https://newyear-5b920-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "newyear-5b920",
+  appId: "1:369959506982:web:8eecbc3bee3ecc51ac42e7"
+};
+// ▲▲▲
+
+const CATS=[["kino","Кино и сериалы","#40E0D0","🎬"],["hity","Хиты","#FF69B4","🎵"],["vibe","Новогодний вайб","#FFD700","🎁"],["krugozor","Кругозор","#B19CD9","🌍"],["eda","Еда и напитки","#98FF98","🍽"]];
+const KEYS=["A","Б","B","Г"], SHOW=["А","Б","В","Г"];
+// строка: вопрос, 4 варианта, правильная буква, факт (порядок цен 100→500)
+const RAW={
+kino:[
+["Фильм, получивший Оскар в 2026 году","Анора","Битва за битвой","Последний богатырь. Колобок","Уэнсдей","Б","Я, когда гуглила, сначала перепутала года, думала мы в 2к25"],
+["Какой актёр в 2026 году заменил искусственный интеллект?","Том Холланд","Роберт Паттинсон","Джейкоб Элорди","Милош Бикович","Б","И всё равно он Эдвард Каллен"],
+["Какой из этих фильмов вышел НЕ в 2026 году?","Марти Суприм","Бэкрумс","Дьявол носит Прада 2","Одиссея","A","Тимоти Шаламе, Джейкоб Элорди, Канье Вест и Льюис Хэмилтон: они все входят в семью Кардашьян-Дженнер"],
+["Что из предложенного имеет самый высокий рейтинг на Кинопоиске?","Человек-паук: Новый день","Молодёжка. Новая смена","Одиссея","Майкл","Б","Человек-паук: Новый день – 7.9; Молодёжка. Новая смена – 8.8; Майкл – 8.0; Одиссея – 8.0"],
+["В фильме по произведению какой писательницы снялись Марго Робби и Джейкоб Элорди?","Джейн Остин","Эмили Бронте","Сильвия Платт","Луиза Мэй Олкотт","Б","Саша Лукашов генерировал афишу «Грозового перевала» с собой и Джейкобом Элорди"]],
+hity:[
+["Кто из них милый ублюдок?","Toxis","Ваня Дмитриенко","Егор Крид","Моргенштерн","B","Его вредная привычка — доверять людям...."],
+["Кто исполнитель трека «Ни пера, ни пуха»?","Миша Каштан","Дима Билан","SQWOZ BAB","Ваня Дмитриенко","A","Любимый трек MC Kari$ka"],
+["Что из этого НЕ рекламировал SQWOZ BAB в этом году и немного в прошлом?","МАГНИТ","Купер","WOMANIZER","Flowwow","Г","Трека с таким названием песни не нашла"],
+["Кто из этих артистов выпустил трек «Новогодняя» в 2025 году?","Моргенштерн","Егор Крид","Ваня Дмитриенко","Миша Каштан","B","Ваня Дмитриенко — главный новогодний романтик"],
+["Какой трек стал самым прослушиваемым в новогоднюю ночь 2026?","«Пять минут»","«В лесу родилась ёлочка»","«Новогодняя»","«Снежинка»","B","«Новогодняя» — вечный хит всех корпоративов"]],
+vibe:[
+["Что принято дарить на Новый год в России?","Только деньги","Подарки","Носки","Ничего","Б","Носки — тоже подарок, не спорьте"],
+["Сколько раз бьют куранты в новогоднюю ночь?","10","11","12","13","B","12 ударов — и желание загадано"],
+["Какой салат — главный символ Нового года?","Оливье","Цезарь","Греческий","Винегрет","A","Оливье — это не салат, это традиция"],
+["Кто главный новогодний волшебник в России?","Санта-Клаус","Дед Мороз","Снеговик","Ёлка","Б","Дед Мороз официально прописан в Великом Устюге"],
+["Что нужно сделать под бой курантов?","Поесть","Загадать желание","Поспать","Позвонить маме","Б","Желание сбудется, если не рассказать никому"]],
+krugozor:[
+["Столица какой страны — Токио?","Китай","Япония","Корея","Вьетнам","Б","Токио — самый населённый город мира"],
+["Сколько континентов на Земле?","5","6","7","8","B","В России учат 6, в Европе — 7"],
+["Какая планета самая большая в Солнечной системе?","Земля","Юпитер","Сатурн","Нептун","Б","Юпитер больше Земли в 11 раз"],
+["Кто написал «Войну и мир»?","Достоевский","Толстой","Чехов","Пушкин","Б","Толстой переписывал роман 8 раз"],
+["Какой океан самый большой?","Атлантический","Тихий","Индийский","Северный Ледовитый","Б","Тихий океан больше всей суши вместе взятой"]],
+eda:[
+["Какой напиток традиционно пьют на Новый год?","Чай","Шампанское","Кофе","Кефир","Б","Шампанское — главный новогодний напиток"],
+["Из чего делают мандарины?","Из дерева","Это фрукт","Из порошка","Из сока","Б","Мандарины — главный символ Нового года"],
+["Какой салат заправляют майонезом?","Оливье","Цезарь","Греческий","Винегрет","A","Оливье без майонеза — не оливье"],
+["Что добавляют в глинтвейн?","Специи","Молоко","Сахар","Всё вышеперечисленное","A","Глинтвейн — это вино со специями"],
+["Какой десерт традиционно подают на Новый год?","Торт","Печенье","Мороженое","Всё вышеперечисленное","Г","Новый год — время сладостей"]]
+};
+const QUESTIONS=CATS.flatMap(([c,category])=>RAW[c].map(([question,a,b,v,g,correct,fact],i)=>({id:`${c}-${(i+1)*100}`,category,price:(i+1)*100,question,options:{A:a,"Б":b,B:v,"Г":g},correct,fact})));
+
+const $=s=>document.querySelector(s), app=$("#app");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const btn=(a,text,cls="",off=false)=>`<button data-a="${a}" class="${cls}" ${off?"disabled":""}>${text}</button>`;
+let db, me, code="", room=null, lastScreen="";
+
+// украшения
+for(let i=0;i<18;i++) $("#garland").innerHTML+=`<i style="--c:${CATS[i%5][2]};animation-delay:${i%4*.4}s"></i>`;
+for(let i=0;i<30;i++){const s=document.createElement("span");s.className="snow";s.textContent="❄";s.style.cssText=`left:${Math.random()*100}vw;font-size:${8+Math.random()*14}px;animation-duration:${7+Math.random()*10}s;animation-delay:-${Math.random()*15}s`;document.body.append(s)}
+
+const ref=p=>db.ref(`rooms/${code}${p?"/"+p:""}`);
+const fail=e=>alert("Ошибка: "+e.message);
+
+async function init(){
+  if(firebaseConfig.apiKey==="ВСТАВЬ"){app.innerHTML="<h2>Сначала вставьте firebaseConfig в index.html</h2>";return}
+  firebase.initializeApp(firebaseConfig);
+  db=firebase.database();
+  const auth=firebase.auth();
+  // SESSION: у каждой вкладки свой игрок, перезагрузка страницы сохраняет вход
+  await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+  auth.onAuthStateChanged(async u=>{
+    if(!u){auth.signInAnonymously().catch(fail);return}
+    if(me) return;
+    me=u.uid;
+    code=(new URLSearchParams(location.search).get("room")||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+    try{
+      if(code){
+        const [h,p]=await Promise.all([ref("host").get(),ref("players/"+me).get()]);
+        if(h.val()===me||p.exists()) return listen();
+      }
+      home();
+    }catch(e){fail(e)}
+  });
+}
+
+function home(){
+  app.innerHTML=`<h1>🎄 Своя игра<br>2026 → 2027</h1>
+  <input id="name" maxlength="20" placeholder="Ваше имя"><br>
+  <input id="code" maxlength="4" placeholder="Код комнаты" value="${code}"><br>
+  ${btn("join","Войти в игру","gold")}
+  <p>Вы ведущий?</p>${btn("create","Создать комнату")}`;
+}
+
+function listen(){
+  history.replaceState(null,"","?room="+code);
+  ref().on("value",s=>{room=s.val();render()},fail);
+}
+
+async function create(){
+  const abc="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  for(let n=0;n<5;n++){
+    code=Array.from({length:4},()=>abc[Math.random()*abc.length|0]).join("");
+    const r=await ref("host").transaction(h=>h===null?me:undefined);
+    if(r.committed&&r.snapshot.val()===me){
+      await ref("game").set({state:"lobby"});
+      return listen();
+    }
+  }
+  throw new Error("не удалось подобрать свободный код");
+}
+
+async function join(){
+  const name=$("#name").value.trim();
+  code=$("#code").value.trim().toUpperCase();
+  if(!name||!/^[A-Z0-9]{4}$/.test(code)) return alert("Введите имя и код из 4 символов");
+  if(!(await ref("host").get()).exists()) return alert("Такой комнаты нет");
+  await ref("players/"+me).set({name});
+  listen();
+}
+
+function render(){
+  if(!room) return;
+  const g=room.game||{state:"lobby"}, host=room.host===me, players=room.players||{};
+  const scores=g.scores||{}, used=g.used||{}, locked=g.locked||{};
+  const bz=g.rid&&room.buzz&&room.buzz[g.rid];
+  const nm=id=>esc(players[id]?.name||"Игрок");
+  const list=Object.keys(players).sort((a,b)=>(scores[b]||0)-(scores[a]||0));
+  const table=`<div class="scores">${list.map(id=>`<span class="${id===bz?"lit":""}">${nm(id)}${id===me?" (вы)":""}: <b>${scores[id]||0}</b></span>`).join("")}</div>`;
+  let h="";
+
+  if(g.state==="lobby"){
+    h=`<h2>Комната</h2><div class="code">${code}</div>${btn("copy","🔗 Скопировать ссылку")}
+    <p>Игроков: ${list.length}</p>${table}
+    ${host?btn("board","Начать игру","gold",!list.length):"<p>Ждём, когда ведущий начнёт ⏳</p>"}`;
+  }else if(g.state==="scoreboard"){
+    h=`<h2>Табло</h2>`+CATS.map(([c,title,color,icon])=>`<div class="row" style="--c:${color}"><b>${icon} ${title}</b>${[100,200,300,400,500].map(p=>{const id=`${c}-${p}`;return btn("open:"+id,used[id]?"✓":p,"",!host||used[id])}).join("")}</div>`).join("")+table+(host?btn("finish","🏁 Завершить игру"):`<p>${room.players?.[me]?"Ведущий выбирает вопрос":""}</p>`);
+  }else if(g.state==="final"){
+    h=`<h1>🏆 Итоги</h1>${list.map((id,i)=>`<div class="banner">${["🥇","🥈","🥉"][i]||i+1+"."} ${nm(id)}: ${scores[id]||0}</div>`).join("")}<h2>С Новым 2027 годом! 🎆</h2>${host?btn("reset","Сыграть заново"):""}`;
+  }else{
+    const q=QUESTIONS.find(x=>x.id===g.qid), cat=CATS.find(c=>c[1]===q.category);
+    const open=g.state==="question", shown=!open, right=KEYS.indexOf(q.correct);
+    h=`<h2 style="color:${cat[2]}">${cat[3]} ${q.category}, ${q.price}</h2><h2>${q.question}</h2>
+    <div class="opts">${KEYS.map((k,i)=>`<div class="${shown&&i===right?"right":""}"><b>${SHOW[i]}.</b> ${q.options[k]}</div>`).join("")}</div>`;
+    if(g.win) h+=`<div class="banner">🎉 ${nm(g.win)} отвечает верно: +${q.price}</div>`;
+    if(shown) h+=`<p><b>А вы знали?</b> ${q.fact}</p>`;
+    if(g.pause) h+=`<div class="banner">⏸ Ведущий остановился на этом вопросе</div>`;
+    if(open){
+      if(g.msg) h+=`<p>${esc(g.msg)}</p>`;
+      if(bz) h+=`<div class="banner">✋ Отвечает: ${nm(bz)}${bz===me?" (это вы!)":""}</div>`;
+      else if(list.length&&list.every(id=>locked[id])) h+=`<div class="banner">Верных ответов нет 🙈</div>`;
+      if(!host) h+=btn("buzz",locked[me]?"Мимо 🙈":"Ответить","buzz",!!(bz||locked[me]||g.pause));
+    }
+    if(host){
+      if(open) h+=`<p>🤫 Правильный: ${SHOW[right]} (проверьте, что экран не видят игроки)</p>`;
+      if(open&&bz) h+=btn("yes","✅ Верно","ok")+btn("no","❌ Неверно","no")+"<br>";
+      if(open) h+=btn("reveal","Показать ответ");
+      h+=btn("pause",g.pause?"▶ Продолжить":"⏸ Остановиться на текущем")+btn("next","Следующий вопрос")+btn("board","К табло","gold");
+    }
+    h+=table;
+  }
+  app.innerHTML=h;
+  const screen=g.state+g.qid;
+  if(screen!==lastScreen){lastScreen=screen;scrollTo(0,0)}
+}
+
+const newRid=()=>"r"+Date.now();
+const openQ=id=>ref("game").update({state:"question",qid:id,rid:newRid(),locked:null,win:null,pause:null,msg:null,["used/"+id]:true});
+const toBoard=()=>ref("game").update({state:QUESTIONS.every(q=>room.game.used?.[q.id])?"final":"scoreboard",win:null,pause:null,msg:null});
+
+async function act(a){
+  if(a==="create") return create();
+  if(a==="join") return join();
+  if(a==="copy"){
+    const url=location.href;
+    return navigator.clipboard.writeText(url).then(()=>alert("Ссылка скопирована")).catch(()=>prompt("Ссылка:",url));
+  }
+  const g=room.game, bz=g.rid&&room.buzz?.[g.rid];
+  if(a==="buzz"){
+    // сервер принимает только первое нажатие (см. Rules)
+    return ref("buzz/"+g.rid).transaction(v=>v===null?me:undefined,undefined,false).catch(()=>{});
+  }
+  if(room.host!==me) return;
+  if(a.startsWith("open:")) return openQ(a.slice(5));
+  if(a==="board") return toBoard();
+  if(a==="next"){
+    const i=QUESTIONS.findIndex(q=>q.id===g.qid);
+    const q=[...QUESTIONS.slice(i+1),...QUESTIONS.slice(0,i)].find(q=>!g.used?.[q.id]);
+    return q?openQ(q.id):ref("game").update({state:"final"});
+  }
+  if((a==="yes"||a==="no")&&g.state==="question"&&bz){
+    const price=QUESTIONS.find(q=>q.id===g.qid).price, s=g.scores?.[bz]||0;
+    return ref("game").update(a==="yes"
+      ?{state:"checked",win:bz,pause:null,["scores/"+bz]:s+price}
+      :{rid:newRid(),["locked/"+bz]:true,["scores/"+bz]:s-price,msg:`${room.players[bz].name}: неверно, −${price}`});
+  }
+  if(a==="reveal") return ref("game").update({state:"answer",pause:null});
+  if(a==="pause") return ref("game").update({pause:g.pause?null:true});
+  if(a==="finish"&&confirm("Завершить игру?")) return ref("game").update({state:"final"});
+  if(a==="reset") return ref("game").set({state:"lobby"});
+}
+
+app.addEventListener("click",e=>{
+  const b=e.target.closest("button[data-a]");
+  if(b&&!b.disabled) act(b.dataset.a).catch(fail);
+});
+init().catch(fail);
+</script>
+</body>
+</html>
